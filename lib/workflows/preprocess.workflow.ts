@@ -2,32 +2,32 @@ import { Duration } from 'aws-cdk-lib';
 import * as sfn from 'aws-cdk-lib/aws-stepfunctions';
 import * as tasks from 'aws-cdk-lib/aws-stepfunctions-tasks';
 
-export function buildScrapingWorkflow(
-  fetchHtml: tasks.LambdaInvoke,
-  extractText: tasks.LambdaInvoke,
-  estimateTokens: tasks.LambdaInvoke,
-  storeResults: tasks.LambdaInvoke
+export function buildPreprocessWorkflow(
+  fetchDocs: tasks.LambdaInvoke,
+  downloadPdfsMap: sfn.Map,
+  calculatePdfSizeStep: tasks.LambdaInvoke,
+  markReadyStep: tasks.LambdaInvoke
 ): sfn.Chain {
 
-  fetchHtml.addRetry({
+  fetchDocs.addRetry({
     interval: Duration.seconds(2),
     maxAttempts: 3,
   });
-  extractText.addRetry({
+  downloadPdfsMap.addRetry({
     interval: Duration.seconds(2),
     maxAttempts: 3,
   });
-  estimateTokens.addRetry({
+  calculatePdfSizeStep.addRetry({
     interval: Duration.seconds(2),
     maxAttempts: 3,
   });
-  storeResults.addRetry({
+  markReadyStep.addRetry({
     interval: Duration.seconds(2),
     maxAttempts: 3,
   });
 
-  return fetchHtml
-    .next(extractText)
-    .next(estimateTokens)
-    .next(storeResults);
+  return fetchDocs
+    .next(downloadPdfsMap)
+    .next(calculatePdfSizeStep)
+    .next(markReadyStep);
 }
